@@ -1,0 +1,8 @@
+{
+ "code": 5,
+ "name": "1.2.1",
+ "minSdk": 24,
+ "url": "https://github.com/codyvogt/loudbox-library/releases/download/v1.2.1/Loudbox.apk",
+ "sha256": "09a41574394c500a6a8a9627224b8976013b739047c8bb66b5da4f53746f010f",
+ "notes": "Loudbox now updates itself. Bigger library, station IDs, and optional commercials."
+}
