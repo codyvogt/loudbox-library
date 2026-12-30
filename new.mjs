@@ -46,13 +46,18 @@ await Promise.all(Array.from({ length: 10 }, async () => {
 }));
 console.log(channels.length, 'channels checked,', bad, 'failed,', found.size, 'new videos');
 if (bad > channels.length * 0.2) { console.error('YouTube refused too many requests, so nothing was changed.'); process.exit(1); }
-// Leave out videos YouTube won't play inside other apps. If nearly all look blocked, it's this computer being refused, not the videos.
-const no = []; for (const id of found.keys()) try {
-  const h = await (await fetch('https://www.youtube.com/embed/' + id, { headers: { referer: 'https://app.loudbox.tv/', 'accept-language': 'en-US' }, signal: AbortSignal.timeout(20000) })).text();
-  const m = /previewPlayabilityStatus\\?":\{\\?"status\\?":\\?"(\w+)/.exec(h); if (m && m[1] !== 'OK') no.push(id);
-} catch {}
-if (no.length <= Math.max(3, found.size * 0.5)) no.forEach(id => found.delete(id)); else console.log('Playback check was refused, skipped it');
-console.log(no.length, "won't play in apps");
+// Leave out videos YouTube won't play inside other apps. First try songs known to play: if those look
+// blocked too, YouTube is refusing this computer, so skip the check (the app skips blocked videos anyway).
+async function plays(id) {
+  try {
+    const h = await (await fetch('https://www.youtube.com/embed/' + id, { headers: { referer: 'https://app.loudbox.tv/', 'accept-language': 'en-US' }, signal: AbortSignal.timeout(20000) })).text();
+    return (/previewPlayabilityStatus\\?":\{\\?"status\\?":\\?"(\w+)/.exec(h) || [])[1] || 'UNKNOWN';
+  } catch { return 'UNKNOWN'; }
+}
+const good = []; for (const s of lib.stations.find(s => s.n === 'The Big Ones').v.slice(0, 5)) good.push(await plays(lib.videos[s][0]));
+console.log('Known good videos:', good.join(' '));
+if (good.filter(x => x === 'OK').length >= 4) for (const [id, x] of [...found]) { const p = await plays(id); if (p !== 'OK' && p !== 'UNKNOWN') { console.log("Won't play in apps:", x.row[2], '-', x.row[1], id, p); found.delete(id); } }
+else console.log('Playback check was refused, skipped it');
 const add = [...found.values()].sort((a, b) => a.day < b.day ? -1 : 1).map(x => x.row.map(csv).join(','));
 if (add.length) fs.writeFileSync(at('new-videos.csv'), [HEAD, ...old, ...add].join('\n') + '\n');
 add.forEach(l => console.log(l));
