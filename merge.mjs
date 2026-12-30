@@ -49,21 +49,6 @@ rows(read('stations.csv')).slice(1).forEach((r, n) => {
   place(s); console.log(`${s.g} / ${s.n}: ${s.v.length} videos${s.v.length ? '' : ' so far'}`);
 });
 
-// new-videos.csv is written by new.mjs. New Music holds the last 120 days, newest first.
-const FRESH = 120, fresh = [];
-rows(read('new-videos.csv')).slice(1).forEach(r => {
-  const [link, title, artist, year, names, day, isNew] = r, id = ytId(link || ''); if (!id || !title || !artist) return;
-  let i = where.get(id); const y = parseInt(year) || 0;
-  if (i === undefined) { i = lib.videos.length; where.set(id, i); lib.videos.push([id, title, artist, y]); }
-  const to = [...list(names), 'Everything', artist.split(', ')[0]]; if (y >= 2020 && isNew) to.push(`The ${String(y).slice(0, 3)}0s`);
-  for (const t of to) { const s = station(t); if (s && !s.v.includes(i)) s.v.push(i); }
-  if (isNew && (Date.now() - Date.parse(day)) / 864e5 <= FRESH) fresh.push([day, i]);
-});
-if (fresh.length) {
-  const at = lib.stations.findIndex(s => s.n === 'Everything');
-  lib.stations.splice(at + 1, 0, { g: 'Mix', n: 'New Music', d: 'Out in the last few months', v: fresh.sort((a, b) => a[0] < b[0] ? 1 : -1).map(x => x[1]) });
-}
-
 rows(read('my-videos.csv')).slice(1).forEach((r, n) => {
   if (!r.some(Boolean)) return;
   const [link, title, artist, year, list] = r, id = ytId(link || '');
@@ -76,6 +61,25 @@ rows(read('my-videos.csv')).slice(1).forEach((r, n) => {
   if (station(artist)) names.push(artist);
   for (const s of names) { let t = station(s); if (!t) place(t = { g: 'Specials', n: s, d: 'Hand-picked', v: [] }); if (!t.v.includes(i)) t.v.push(i); }
 });
+// new-videos.csv is written by new.mjs. New Music holds the last 120 days, newest first.
+const FRESH = 120, fresh = [], recent = new Map();
+rows(read('new-videos.csv')).slice(1).forEach(r => {
+  const [link, title, artist, year, names, day, isNew] = r, id = ytId(link || ''); if (!id || !title || !artist) return;
+  let i = where.get(id); const y = parseInt(year) || 0;
+  if (i === undefined) { i = lib.videos.length; where.set(id, i); lib.videos.push([id, title, artist, y]); }
+  const to = [...list(names), 'Everything', artist.split(', ')[0]]; if (y >= 2020 && isNew) to.push(`The ${String(y).slice(0, 3)}0s`);
+  for (const t of to) { const s = station(t); if (s && !s.v.includes(i)) s.v.push(i); }
+  const age = (Date.now() - Date.parse(day)) / 864e5;
+  if (y && age <= FRESH && !/christmas|xmas|santa\b|navidad|jingle|sleigh/i.test(title)) for (const t of list(names)) { const s = station(t); if (s) (recent.get(s) || recent.set(s, []).get(s)).push([day, i]); }
+  if (isNew && (Date.now() - Date.parse(day)) / 864e5 <= FRESH) fresh.push([day, i]);
+});
+// In genre stations they move to the front for those 120 days: the app plays the front of a list more often.
+for (const [s, v] of recent) { const top = [...new Set(v.sort((a, b) => a[0] < b[0] ? 1 : -1).map(x => x[1]))]; s.v = [...top, ...s.v.filter(i => !top.includes(i))]; console.log(`${s.n}: ${top.length} new`); }
+if (fresh.length) {
+  const at = lib.stations.findIndex(s => s.n === 'Everything');
+  lib.stations.splice(at + 1, 0, { g: 'Mix', n: 'New Music', d: 'Out in the last few months', v: fresh.sort((a, b) => a[0] < b[0] ? 1 : -1).map(x => x[1]) });
+}
+
 lib.bumpers = rows(read('bumpers.csv')).slice(1).flatMap((r, n) => {
   if (!r.some(Boolean)) return [];
   const [k, art, h, l, p, f] = r;

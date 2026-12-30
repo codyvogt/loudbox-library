@@ -23,6 +23,8 @@ The list rebuilds in under a minute and is live a few minutes later. Each TV che
 
 Once a day GitHub checks the artists' own YouTube channels in [channels.csv](channels.csv) for new official videos with at least 300,000 views. It adds them to [new-videos.csv](new-videos.csv), and they go into New Music for 120 days. They stay in Everything, their decade and the artist's stations for good.
 
+- New videos also go into the artist's genre stations (Metal, Punk & Pop-Punk, Country and so on), and into your own stations if they already hold that artist. They sit at the front of those lists for 120 days, so they come up more often. Smaller scenes only need 50,000 views.
+- Record labels are followed too (`new music` = `label`, 20,000 views). The band is read from the video's title, and the station is the one in the `stations` column.
 - Follow another artist: add a line to channels.csv, `channel,artist,active since,new music,stations,mine`. The channel is the ID that starts with `UC` (on YouTube: the channel's About > Share > Copy channel ID).
 - `new music`: `yes`, or `hits` to only put their videos in New Music from 10 million views.
 - Take one out: put its link in [remove.txt](remove.txt).
