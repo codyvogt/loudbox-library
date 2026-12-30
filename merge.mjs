@@ -1,5 +1,6 @@
-// base.json + my-videos.csv -> library.json, the file the TVs download.
+// base.json + stations.csv + my-videos.csv - remove.txt -> library.json, the file the TVs download.
 // CSV columns: link,title,artist,year,stations   Separate stations with ;  A new station name creates that station.
+// stations.csv columns: station,category,description,from,artists,years   (see README.md)
 // To pull a video from every TV, put its link in remove.txt.
 import fs from 'node:fs';
 const at = f => new URL(f, import.meta.url), read = f => { try { return fs.readFileSync(at(f), 'utf8').replace(/^\uFEFF/, ''); } catch { return ''; } };
@@ -19,20 +20,50 @@ function rows(text) {            // small CSV parser: quotes, commas inside quot
 }
 const lib = JSON.parse(read('base.json')), where = new Map(lib.videos.map((v, i) => [v[0], i])); let added = 0, bad = 0;
 const station = n => lib.stations.find(s => norm(s.n) === norm(n));
+// New stations go at the end of their category; a new category goes above Artists.
+function place(s) {
+  let at = lib.stations.findLastIndex(x => norm(x.g) === norm(s.g));
+  if (at >= 0) s.g = lib.stations[at++].g;
+  else { at = lib.stations.findIndex(x => x.g === 'Artists'); if (at < 0) at = lib.stations.length; }
+  lib.stations.splice(at, 0, s);
+}
+const list = t => (t || '').split(';').map(x => x.trim()).filter(Boolean);
+rows(read('stations.csv')).slice(1).forEach((r, n) => {
+  if (!r.some(Boolean)) return;
+  const [name, category, description, from, artists, years] = r, skip = why => { bad++; console.log(`stations.csv row ${n + 2} skipped: ${why}`); };
+  if (!name) return skip('needs a station name');
+  let s = station(name);
+  if (/^(hide|remove)$/i.test(category || '')) { if (!s) return skip(`no station called ${name}`); lib.stations.splice(lib.stations.indexOf(s), 1); return; }
+  const src = list(from).map(x => station(x)), miss = list(from).filter(x => !station(x));
+  if (miss.length) return skip(`no station called ${miss.join(', ')}`);
+  const yr = /^(\d{4})(?:\s*-\s*(\d{4}))?$/.exec(years || ''); if (years && !yr) return skip('years should look like 1990 or 1990-1995');
+  const who = list(artists).map(norm), ok = src.length ? new Set(src.flatMap(x => x.v)) : null, v = [];
+  if (ok || who.length || yr) lib.videos.forEach((x, i) => {
+    if (ok && !ok.has(i)) return;
+    if (yr && !(x[3] >= +yr[1] && x[3] <= +(yr[2] || yr[1]))) return;
+    if (who.length && ![x[2], ...x[2].split(', ')].some(a => who.includes(norm(a)))) return;
+    v.push(i);
+  });
+  if (s) lib.stations.splice(lib.stations.indexOf(s), 1);
+  s = { g: category || s?.g || 'Specials', n: name, d: description || s?.d || 'Hand-picked', v: v.length ? v : s?.v || [] };
+  place(s); console.log(`${s.g} / ${s.n}: ${s.v.length} videos${s.v.length ? '' : ' so far'}`);
+});
+
 rows(read('my-videos.csv')).slice(1).forEach((r, n) => {
   if (!r.some(Boolean)) return;
   const [link, title, artist, year, list] = r, id = ytId(link || '');
-  if (!id || !title || !artist) { bad++; console.log(`Row ${n + 2} skipped: needs a YouTube link, a title and an artist`); return; }
+  if (!id || !title || !artist) { bad++; console.log(`my-videos.csv row ${n + 2} skipped: needs a YouTube link, a title and an artist`); return; }
   let i = where.get(id); const y = parseInt(year) || (i !== undefined ? lib.videos[i][3] : 0);
   if (i === undefined) { i = lib.videos.length; where.set(id, i); added++; }
   lib.videos[i] = [id, title, artist, y];
   const names = (list || '').split(';').map(s => s.trim()).filter(Boolean);
   names.push('Everything'); if (y) names.push(y < 1980 ? "The '60s & '70s" : y < 2000 ? `The '${String(y).slice(2, 3)}0s` : `The ${String(y).slice(0, 3)}0s`);
   if (station(artist)) names.push(artist);
-  for (const s of names) { let t = station(s); if (!t) lib.stations.push(t = { g: 'Specials', n: s, d: 'Hand-picked', v: [] }); if (!t.v.includes(i)) t.v.push(i); }
+  for (const s of names) { let t = station(s); if (!t) place(t = { g: 'Specials', n: s, d: 'Hand-picked', v: [] }); if (!t.v.includes(i)) t.v.push(i); }
 });
 const gone = new Set(read('remove.txt').split(/\r?\n/).map(ytId).filter(Boolean).map(id => where.get(id)));
 for (const s of lib.stations) s.v = s.v.filter(i => !gone.has(i));
+lib.stations.filter(s => !s.v.length).forEach(s => console.log(`${s.n} has no videos yet, so TVs won't show it`));
 lib.stations = lib.stations.filter(s => s.v.length);
 lib.v = Math.floor(Date.now() / 1000);
 fs.writeFileSync(at('library.json'), JSON.stringify(lib));

@@ -17,7 +17,25 @@ https://youtu.be/VIDEO_ID,"Title, with a comma",Artist Name,2024,Party Night;Pop
 - A station name that doesn't exist yet becomes a new station.
 - Every video also goes into Everything and its decade.
 
-The list rebuilds in about a minute. Each TV checks every 6 hours and shows the new videos the next time Loudbox is opened. The **Actions** tab lists any line that was skipped and why.
+The list rebuilds in under a minute and is live a few minutes later. Each TV checks every 6 hours and shows the new videos the next time Loudbox is opened. The **Actions** tab lists any line that was skipped and why.
+
+## Add stations and categories
+
+Edit [stations.csv](stations.csv): `station,category,description,from,artists,years`
+
+```
+90s Hip-Hop,Throwbacks,Boom bap and G-funk,Old School Hip-Hop,,1990-1999
+Women of Rock,Throwbacks,Turn it up,,Joan Jett;Heart;Pat Benatar;Garbage;Hole,
+Road Trip,My Picks,Windows down,Classic Rock;Country,,
+Cookout,My Picks,Songs I chose,,,
+```
+
+- A category that doesn't exist yet is created, above Artists.
+- `from`, `artists` and `years` fill the station from the library. A video must match every one you fill in. Separate several with `;`.
+- Leave all three empty to choose the videos yourself: put the station's name in my-videos.csv.
+- Use an existing station's name to move it to another category or change its description.
+- Put `hide` as the category to take a station off every TV.
+- Use quotes around anything that contains a comma.
 
 ## Remove videos
 
