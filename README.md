@@ -19,6 +19,15 @@ https://youtu.be/VIDEO_ID,"Title, with a comma",Artist Name,2024,Party Night;Pop
 
 The list rebuilds in under a minute and is live a few minutes later. Each TV checks every 6 hours and shows the new videos the next time Loudbox is opened. The **Actions** tab lists any line that was skipped and why.
 
+## New music, added by itself
+
+Once a day GitHub checks the artists' own YouTube channels in [channels.csv](channels.csv) for new official videos with at least 300,000 views. It adds them to [new-videos.csv](new-videos.csv), and they go into New Music for 120 days. They stay in Everything, their decade and the artist's stations for good.
+
+- Follow another artist: add a line to channels.csv, `channel,artist,active since,new music,stations,mine`. The channel is the ID that starts with `UC` (on YouTube: the channel's About > Share > Copy channel ID).
+- `new music`: `yes`, or `hits` to only put their videos in New Music from 10 million views.
+- Take one out: put its link in [remove.txt](remove.txt).
+- Look right now: **Actions** > Rebuild library > Run workflow.
+
 ## Add stations and categories
 
 Edit [stations.csv](stations.csv): `station,category,description,from,artists,years`

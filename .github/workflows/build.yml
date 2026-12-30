@@ -2,7 +2,9 @@ name: Rebuild library
 on:
   push:
     branches: [main]
-    paths: [my-videos.csv, stations.csv, bumpers.csv, commercials.csv, remove.txt, blocked.txt, base.json, merge.mjs]
+    paths: [my-videos.csv, stations.csv, bumpers.csv, commercials.csv, new-videos.csv, channels.csv, remove.txt, blocked.txt, base.json, merge.mjs]
+  schedule:
+    - cron: '23 9 * * *'   # every day: look for new music videos
   workflow_dispatch:
 permissions:
   contents: write
@@ -13,9 +15,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { ref: main }
+      - if: github.event_name != 'push'
+        run: node new.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
       - run: node merge.mjs | tee -a "$GITHUB_STEP_SUMMARY"
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add library.json
-          git diff --cached --quiet || (git commit -m "Rebuild library" && git push)
+          git add library.json new-videos.csv
+          git diff --cached --quiet || (git commit -m "Rebuild library" && git pull --rebase && git push)
