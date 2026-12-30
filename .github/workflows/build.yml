@@ -1,0 +1,21 @@
+name: Rebuild library
+on:
+  push:
+    branches: [main]
+    paths: [my-videos.csv, remove.txt, base.json, merge.mjs]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: library
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - run: node merge.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add library.json
+          git diff --cached --quiet || (git commit -m "Rebuild library" && git push)
