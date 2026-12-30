@@ -37,8 +37,29 @@ Cookout,My Picks,Songs I chose,,,
 - Put `hide` as the category to take a station off every TV.
 - Use quotes around anything that contains a comma.
 
+## Write bumpers and joke ads
+
+Edit [bumpers.csv](bumpers.csv): `type,art,headline,lines,price,fine print`
+
+- `type`: `promo` (plays between videos) or `ad` (plays in commercial breaks, when a viewer has them on).
+- `art`: `boombox`, `phone`, `spray`, `tape`, `cereal`, `pencil`, `tv`, `sneaker` or `guitar`.
+- `lines`: up to 3 for a promo. For an ad, the opening question and then up to 3 selling points. Separate with `;`.
+- `price` and `fine print` are for ads only.
+
+Needs Loudbox 1.3.0 or newer.
+
+## Add real commercials
+
+Edit [commercials.csv](commercials.csv): `link,title,year`
+
+- Use YouTube links to single commercials. Loudbox skips anything longer than about two minutes.
+- The year must be 1980 to 1999. Put `1980s` or `1990s` if you don't know it exactly. Other years are left out.
+- They play only when a viewer turns Commercials on.
+
+Needs Loudbox 1.3.0 or newer.
+
 ## Remove videos
 
 Put the YouTube link on its own line in [remove.txt](remove.txt).
 
-Song data: [Wikidata](https://www.wikidata.org) (CC0). Commercials: [Internet Archive](https://archive.org).
+Song data: [Wikidata](https://www.wikidata.org) (CC0). 

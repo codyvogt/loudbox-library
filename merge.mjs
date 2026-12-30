@@ -61,10 +61,25 @@ rows(read('my-videos.csv')).slice(1).forEach((r, n) => {
   if (station(artist)) names.push(artist);
   for (const s of names) { let t = station(s); if (!t) place(t = { g: 'Specials', n: s, d: 'Hand-picked', v: [] }); if (!t.v.includes(i)) t.v.push(i); }
 });
-const gone = new Set(read('remove.txt').split(/\r?\n/).map(ytId).filter(Boolean).map(id => where.get(id)));
+lib.bumpers = rows(read('bumpers.csv')).slice(1).flatMap((r, n) => {
+  if (!r.some(Boolean)) return [];
+  const [k, art, h, l, p, f] = r;
+  if (!/^(promo|ad)$/.test(k) || !h) { bad++; console.log(`bumpers.csv row ${n + 2} skipped: needs a type (promo or ad) and a headline`); return []; }
+  return [{ k, art, h, l: list(l), p: p || '', f: f || '' }];
+});
+lib.ads = [];                    // used by Loudbox 1.2.x, which streamed old ads from the Internet Archive
+// blocked.txt is written by tools/check-playable.mjs: videos YouTube won't play outside its own site.
+const pulled = new Set((read('remove.txt') + '\n' + read('blocked.txt')).split(/\r?\n/).map(l => ytId(l.trim().split(/\s+/)[0] || '')).filter(Boolean));
+lib.spots = rows(read('commercials.csv')).slice(1).flatMap((r, n) => {
+  if (!r.some(Boolean)) return [];
+  const [link, title, year] = r, id = ytId(link || ''), y = parseInt(year);
+  if (!id || !title || !(y >= 1980 && y <= 1999)) { bad++; console.log(`commercials.csv row ${n + 2} skipped: needs a YouTube link, a title and a year from 1980 to 1999`); return []; }
+  return pulled.has(id) ? [] : [[id, title, /s$/.test(year) ? y + 's' : y]];   // 1985, or 1980s when the year isn't known
+});
+const gone = new Set([...pulled].map(id => where.get(id)).filter(i => i !== undefined));
 for (const s of lib.stations) s.v = s.v.filter(i => !gone.has(i));
 lib.stations.filter(s => !s.v.length).forEach(s => console.log(`${s.n} has no videos yet, so TVs won't show it`));
 lib.stations = lib.stations.filter(s => s.v.length);
 lib.v = Math.floor(Date.now() / 1000);
 fs.writeFileSync(at('library.json'), JSON.stringify(lib));
-console.log(`library.json: ${lib.videos.length} videos, ${lib.stations.length} stations, ${added} of yours added, ${gone.size} removed, ${bad} rows skipped`);
+console.log(`library.json: ${lib.videos.length} videos, ${lib.stations.length} stations, ${lib.spots.length} commercials, ${added} of yours added, ${gone.size} removed, ${bad} rows skipped`);

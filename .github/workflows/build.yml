@@ -2,7 +2,7 @@ name: Rebuild library
 on:
   push:
     branches: [main]
-    paths: [my-videos.csv, stations.csv, remove.txt, base.json, merge.mjs]
+    paths: [my-videos.csv, stations.csv, bumpers.csv, commercials.csv, remove.txt, blocked.txt, base.json, merge.mjs]
   workflow_dispatch:
 permissions:
   contents: write
