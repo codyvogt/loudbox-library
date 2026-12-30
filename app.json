@@ -1,8 +1,8 @@
 {
- "code": 9,
- "name": "1.3.2",
+ "code": 10,
+ "name": "1.3.3",
  "minSdk": 24,
- "url": "https://github.com/codyvogt/loudbox-library/releases/download/v1.3.2/Loudbox.apk",
- "sha256": "2014848b68f08e873e071999230817729f36665a79d35d5ffde802f1288ab827",
- "notes": "Bumpers and commercials show up more reliably, and the bumper music is fixed."
+ "url": "https://github.com/codyvogt/loudbox-library/releases/download/v1.3.3/Loudbox.apk",
+ "sha256": "d09411aa05fdfbb41efee2ffa484507dc687649d4d2aaf325c43074133db26d7",
+ "notes": "New Music station, updated every day. Station numbers over 99 show in full."
 }
